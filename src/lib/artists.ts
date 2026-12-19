@@ -1,5 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { DEMO_PAGE } from "./demo-data";
+import { isPlatform } from "./platforms";
 import { getPublicSupabase } from "./supabase/public";
 import type { ArtistPage } from "./types";
 
@@ -23,7 +24,7 @@ export async function getArtistPage(slug: string): Promise<ArtistPage | null> {
   if (!a) return slug === DEMO_PAGE.artist.slug ? DEMO_PAGE : null;
 
   const [links, content, gigs] = await Promise.all([
-    supabase.from("platform_connections").select("platform, url").eq("artist_id", a.id).eq("show_on_page", true),
+    supabase.from("artist_links").select("platform, url").eq("artist_id", a.id).order("position"),
     supabase.from("content_items").select("*").eq("artist_id", a.id).order("published_at", { ascending: false }).limit(24),
     supabase.from("gigs").select("*").eq("artist_id", a.id).gte("starts_at", new Date().toISOString()).order("starts_at").limit(20),
   ]);
@@ -42,7 +43,7 @@ export async function getArtistPage(slug: string): Promise<ArtistPage | null> {
       logoUrl: null,
       leadSection: a.lead_section,
     },
-    links: (links.data ?? []).filter((l) => l.url),
+    links: (links.data ?? []).filter((l) => isPlatform(l.platform)),
     content: (content.data ?? []).map((c) => ({
       id: c.id,
       platform: c.platform,

@@ -3,6 +3,7 @@
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { artistTag } from "@/lib/artists";
+import { normaliseLink, PLATFORM_ORDER } from "@/lib/platforms";
 import { isValidArtistSlug } from "@/lib/slugs";
 import { getServerSupabase } from "@/lib/supabase/server";
 
@@ -50,6 +51,35 @@ export async function updatePage(formData: FormData) {
     .single();
   if (data) updateTag(artistTag(data.slug));
   redirect("/dashboard?saved=1");
+}
+
+export async function updateLinks(formData: FormData) {
+  const { supabase, user } = await requireUser();
+  const { data: artist } = await supabase
+    .from("artists")
+    .select("id, slug")
+    .eq("owner_id", user.id)
+    .single();
+  if (!artist) redirect("/dashboard");
+
+  const keep: { artist_id: string; platform: string; url: string; position: number }[] = [];
+  const remove: string[] = [];
+  const invalid: string[] = [];
+  PLATFORM_ORDER.forEach((platform, position) => {
+    const raw = String(formData.get(`link_${platform}`) ?? "").trim();
+    if (!raw) return remove.push(platform);
+    const url = normaliseLink(platform, raw);
+    if (url) keep.push({ artist_id: artist.id, platform, url, position });
+    else invalid.push(platform);
+  });
+  if (invalid.length) redirect(`/dashboard?error=links&bad=${invalid.join(",")}#links`);
+
+  if (keep.length) await supabase.from("artist_links").upsert(keep);
+  if (remove.length) {
+    await supabase.from("artist_links").delete().eq("artist_id", artist.id).in("platform", remove);
+  }
+  updateTag(artistTag(artist.slug));
+  redirect("/dashboard?saved=links#links");
 }
 
 export async function signOut() {

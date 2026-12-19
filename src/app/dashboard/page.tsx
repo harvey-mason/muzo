@@ -3,13 +3,15 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getServerSupabase } from "@/lib/supabase/server";
-import { claimPage, signOut, updatePage } from "./actions";
+import { PLATFORMS, PLATFORM_ORDER } from "@/lib/platforms";
+import { claimPage, signOut, updateLinks, updatePage } from "./actions";
 
 export const metadata: Metadata = { title: "Dashboard | MUZO" };
 
 const ERRORS: Record<string, string> = {
   taken: "That name is already taken. Try another.",
   invalid: "Check the details and try again. Names use lowercase letters, numbers and dashes.",
+  links: "Some links don't look right. Each one needs to be a link to that platform.",
 };
 
 export default function DashboardPage(props: PageProps<"/dashboard">) {
@@ -28,13 +30,18 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) redirect("/login");
 
-  const { error, saved } = await searchParams;
+  const { error, saved, bad } = await searchParams;
+  const badLinks = new Set(typeof bad === "string" ? bad.split(",") : []);
   const errorText = typeof error === "string" ? ERRORS[error] : undefined;
   const { data: artist } = await supabase
     .from("artists")
-    .select("slug, display_name, bio, theme_mode, accent_color, lead_section, published, verified")
+    .select("id, slug, display_name, bio, theme_mode, accent_color, lead_section, published, verified")
     .eq("owner_id", auth.user.id)
     .maybeSingle();
+  const { data: linkRows } = artist
+    ? await supabase.from("artist_links").select("platform, url").eq("artist_id", artist.id)
+    : { data: [] };
+  const links = new Map((linkRows ?? []).map((l) => [l.platform, l.url]));
 
   return (
     <div className="flex flex-col gap-8">
@@ -46,7 +53,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
       </div>
 
       {errorText && <p className="rounded-xl bg-red-500/10 p-3 text-sm text-red-500">{errorText}</p>}
-      {saved && <p className="rounded-xl bg-green-500/10 p-3 text-sm text-green-600">Saved.</p>}
+      {saved === "1" && <p className="rounded-xl bg-green-500/10 p-3 text-sm text-green-600">Saved.</p>}
 
       {!artist ? (
         <form action={claimPage} className="flex flex-col gap-4">
@@ -99,6 +106,36 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
             Make my page public
           </label>
           <Submit>Save</Submit>
+        </form>
+      )}
+
+      {artist && (
+        <form id="links" action={updateLinks} className="flex flex-col gap-4 scroll-mt-8">
+          <div>
+            <h2 className="text-xl font-bold">Your platforms</h2>
+            <p className="text-sm text-muted">
+              Paste a link to each profile you want on your page. Leave a box empty to hide it.
+            </p>
+          </div>
+          {saved === "links" && <p className="rounded-xl bg-green-500/10 p-3 text-sm text-green-600">Links saved.</p>}
+          {PLATFORM_ORDER.map((platform) => (
+            <label key={platform} className="flex flex-col gap-1 text-sm font-medium">
+              {PLATFORMS[platform].label}
+              <input
+                name={`link_${platform}`}
+                type="text"
+                inputMode="url"
+                defaultValue={links.get(platform) ?? ""}
+                placeholder={PLATFORMS[platform].placeholder}
+                aria-invalid={badLinks.has(platform) || undefined}
+                className={`rounded-full border bg-background px-4 py-3 ${badLinks.has(platform) ? "border-red-500" : "border-muted/30"}`}
+              />
+              {badLinks.has(platform) && (
+                <span className="text-xs text-red-500">This doesn&apos;t look like a {PLATFORMS[platform].label} link.</span>
+              )}
+            </label>
+          ))}
+          <Submit>Save links</Submit>
         </form>
       )}
     </div>

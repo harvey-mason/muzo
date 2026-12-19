@@ -21,7 +21,7 @@ Open http://localhost:3000/demo to see the demo artist page.
 
 ## Database
 
-The schema lives in `supabase/migrations/`. Run the files in order (`0001_init.sql`, then `0002_artist_claims.sql`). Apply them with the Supabase CLI (`supabase db push`) or paste it into the SQL editor of the Supabase project.
+The schema lives in `supabase/migrations/`. Run the files in order (`0001_init.sql`, `0002_artist_claims.sql`, `0003_artist_links.sql`). Apply them with the Supabase CLI (`supabase db push`) or paste it into the SQL editor of the Supabase project.
 
 ## Layout
 
