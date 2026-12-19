@@ -33,10 +33,40 @@ export default async function ArtistPage(props: PageProps<"/[artist]">) {
   const nextGig = gigs.find((g) => g.status !== "cancelled");
   const music = content.filter((c) => ["track", "mix", "release"].includes(c.kind));
   const videos = content.filter((c) => c.kind === "video");
+  // Free SoundCloud fallback: their own player, from the profile link, when the account isn't connected.
+  const soundcloudLink = links.find((l) => l.platform === "soundcloud");
+  const soundcloudEmbed =
+    soundcloudLink && !music.some((c) => c.platform === "soundcloud")
+      ? `https://w.soundcloud.com/player/?${new URLSearchParams({
+          url: soundcloudLink.url,
+          color: artist.accentColor,
+          auto_play: "false",
+          show_comments: "false",
+          show_reposts: "false",
+          visual: "false",
+        })}`
+      : null;
   const posts = content.filter((c) => c.kind === "post");
 
   const sections = [
-    { id: "music", label: "Music", node: <ContentList items={music} empty="No music yet." /> },
+    {
+      id: "music",
+      label: "Music",
+      node: (
+        <div className="flex flex-col gap-3">
+          {soundcloudEmbed && (
+            <iframe
+              title={`${artist.displayName} on SoundCloud`}
+              src={soundcloudEmbed}
+              loading="lazy"
+              allow="autoplay"
+              className="h-[380px] w-full rounded-xl border-0"
+            />
+          )}
+          <ContentList items={music} empty={soundcloudEmbed ? "" : "No music yet."} />
+        </div>
+      ),
+    },
     { id: "gigs", label: "Gigs", node: <GigList gigs={gigs} /> },
     { id: "videos", label: "Videos", node: <ContentList items={videos} empty="No videos yet." /> },
     { id: "posts", label: "Posts", node: <ContentList items={posts} empty="No posts yet." /> },
@@ -134,7 +164,7 @@ export default async function ArtistPage(props: PageProps<"/[artist]">) {
 }
 
 function ContentList({ items, empty }: { items: ContentItem[]; empty: string }) {
-  if (items.length === 0) return <p className="text-sm text-muted">{empty}</p>;
+  if (items.length === 0) return empty ? <p className="text-sm text-muted">{empty}</p> : null;
   return (
     <ul className="flex flex-col gap-2">
       {items.map((item) => (

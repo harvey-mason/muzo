@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { artistTag } from "@/lib/artists";
 import { normaliseLink, PLATFORM_ORDER } from "@/lib/platforms";
 import { isValidArtistSlug } from "@/lib/slugs";
+import { clearMixcloud, syncMixcloud } from "@/lib/connectors/mixcloud";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { getServerSupabase } from "@/lib/supabase/server";
 
@@ -78,6 +79,16 @@ export async function updateLinks(formData: FormData) {
   if (keep.length) await supabase.from("artist_links").upsert(keep);
   if (remove.length) {
     await supabase.from("artist_links").delete().eq("artist_id", artist.id).in("platform", remove);
+  }
+
+  // Mixcloud needs no sign-in: pull mixes straight from the profile link.
+  const mixcloud = keep.find((l) => l.platform === "mixcloud");
+  const admin = getAdminSupabase();
+  try {
+    if (mixcloud) await syncMixcloud(admin, artist.id, mixcloud.url);
+    else if (remove.includes("mixcloud")) await clearMixcloud(admin, artist.id);
+  } catch (err) {
+    console.error("Mixcloud sync failed", err);
   }
   updateTag(artistTag(artist.slug));
   redirect("/dashboard?saved=links#links");

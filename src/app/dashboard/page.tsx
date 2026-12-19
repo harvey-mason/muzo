@@ -122,6 +122,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
             <h2 className="text-xl font-bold">Connected accounts</h2>
             <p className="text-sm text-muted">
               Connect an account and your latest releases appear on your page automatically.
+              Mixcloud works from your profile link below, with no sign-in needed.
             </p>
           </div>
           {connected === "soundcloud" && (
@@ -151,7 +152,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
                 </button>
               </form>
             ) : (
-              <span className="text-xs text-muted">Coming soon</span>
+              <span className="max-w-40 text-right text-xs text-muted">Add your SoundCloud link below to show your player</span>
             )}
           </div>
         </section>
