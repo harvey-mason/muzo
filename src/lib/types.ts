@@ -27,6 +27,7 @@ export type ContentItem = {
   url: string;
   thumbnailUrl: string | null;
   publishedAt: string | null;
+  plays?: number | null;
 };
 
 export type Gig = {

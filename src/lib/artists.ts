@@ -52,6 +52,7 @@ export async function getArtistPage(slug: string): Promise<ArtistPage | null> {
       url: c.url,
       thumbnailUrl: c.thumbnail_url,
       publishedAt: c.published_at,
+      plays: typeof c.stats?.plays === "number" ? c.stats.plays : null,
     })),
     gigs: (gigs.data ?? []).map((g) => ({
       id: g.id,

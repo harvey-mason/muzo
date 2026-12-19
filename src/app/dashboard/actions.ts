@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { artistTag } from "@/lib/artists";
 import { normaliseLink, PLATFORM_ORDER } from "@/lib/platforms";
 import { isValidArtistSlug } from "@/lib/slugs";
+import { getAdminSupabase } from "@/lib/supabase/admin";
 import { getServerSupabase } from "@/lib/supabase/server";
 
 async function requireUser() {
@@ -80,6 +81,24 @@ export async function updateLinks(formData: FormData) {
   }
   updateTag(artistTag(artist.slug));
   redirect("/dashboard?saved=links#links");
+}
+
+export async function disconnectPlatform(formData: FormData) {
+  const { supabase, user } = await requireUser();
+  const platform = String(formData.get("platform") ?? "");
+  // Row-level security only returns connections on the signed-in artist's own page.
+  const { data: connection } = await supabase
+    .from("platform_connections")
+    .select("id, artists!inner(slug, owner_id)")
+    .eq("platform", platform)
+    .eq("artists.owner_id", user.id)
+    .maybeSingle();
+  if (!connection) redirect("/dashboard#connections");
+
+  await getAdminSupabase().rpc("delete_platform_connection", { p_connection_id: connection.id });
+  const slug = (connection.artists as unknown as { slug: string }).slug;
+  updateTag(artistTag(slug));
+  redirect("/dashboard?saved=disconnected#connections");
 }
 
 export async function signOut() {

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -144,12 +145,17 @@ function ContentList({ items, empty }: { items: ContentItem[]; empty: string }) 
             rel="noopener noreferrer"
             className="flex items-center gap-3 rounded-xl bg-card p-3 hover:ring-1 hover:ring-accent"
           >
-            <div className="size-12 shrink-0 rounded-lg bg-accent/20" />
+            {item.thumbnailUrl ? (
+              <Image src={item.thumbnailUrl} alt="" width={48} height={48} className="size-12 shrink-0 rounded-lg object-cover" />
+            ) : (
+              <div className="size-12 shrink-0 rounded-lg bg-accent/20" />
+            )}
             <div className="min-w-0">
               <p className="truncate font-medium">{item.title ?? "Untitled"}</p>
               <p className="text-xs text-muted">
                 {PLATFORM_LABELS[item.platform]}
                 {item.publishedAt && ` · ${formatDate(item.publishedAt)}`}
+                {typeof item.plays === "number" && ` · ${formatCount(item.plays)} plays`}
               </p>
             </div>
           </a>
@@ -206,6 +212,10 @@ function Waveform() {
       ))}
     </div>
   );
+}
+
+function formatCount(n: number) {
+  return new Intl.NumberFormat("en-GB", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 }
 
 function formatDate(iso: string) {

@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { PLATFORMS, PLATFORM_ORDER } from "@/lib/platforms";
-import { claimPage, signOut, updateLinks, updatePage } from "./actions";
+import { soundcloudConfigured } from "@/lib/connectors/soundcloud";
+import { claimPage, disconnectPlatform, signOut, updateLinks, updatePage } from "./actions";
 
 export const metadata: Metadata = { title: "Dashboard | MUZO" };
 
@@ -12,6 +13,7 @@ const ERRORS: Record<string, string> = {
   taken: "That name is already taken. Try another.",
   invalid: "Check the details and try again. Names use lowercase letters, numbers and dashes.",
   links: "Some links don't look right. Each one needs to be a link to that platform.",
+  connect: "We couldn't connect that account. Please try again.",
 };
 
 export default function DashboardPage(props: PageProps<"/dashboard">) {
@@ -42,6 +44,11 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
     ? await supabase.from("artist_links").select("platform, url").eq("artist_id", artist.id)
     : { data: [] };
   const links = new Map((linkRows ?? []).map((l) => [l.platform, l.url]));
+  const { data: connectionRows } = artist
+    ? await supabase.from("platform_connections").select("platform, url, status, last_synced_at").eq("artist_id", artist.id)
+    : { data: [] };
+  const soundcloud = (connectionRows ?? []).find((c) => c.platform === "soundcloud");
+  const { connected } = await searchParams;
 
   return (
     <div className="flex flex-col gap-8">
@@ -107,6 +114,47 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
           </label>
           <Submit>Save</Submit>
         </form>
+      )}
+
+      {artist && (
+        <section id="connections" className="flex scroll-mt-8 flex-col gap-4">
+          <div>
+            <h2 className="text-xl font-bold">Connected accounts</h2>
+            <p className="text-sm text-muted">
+              Connect an account and your latest releases appear on your page automatically.
+            </p>
+          </div>
+          {connected === "soundcloud" && (
+            <p className="rounded-xl bg-green-500/10 p-3 text-sm text-green-600">SoundCloud connected. Your tracks are on your page.</p>
+          )}
+          {saved === "disconnected" && <p className="rounded-xl bg-green-500/10 p-3 text-sm text-green-600">Disconnected.</p>}
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-card p-4">
+            <div>
+              <p className="font-semibold">SoundCloud</p>
+              <p className="text-xs text-muted">
+                {!soundcloud
+                  ? "Show your latest tracks and play counts."
+                  : soundcloud.status === "needs_reauth"
+                    ? "Connection expired. Reconnect to keep your tracks up to date."
+                    : `Connected${soundcloud.last_synced_at ? ` · updated ${new Date(soundcloud.last_synced_at).toLocaleDateString("en-GB")}` : ""}`}
+              </p>
+            </div>
+            {soundcloud && soundcloud.status !== "needs_reauth" ? (
+              <form action={disconnectPlatform}>
+                <input type="hidden" name="platform" value="soundcloud" />
+                <button className="text-sm text-muted hover:text-foreground">Disconnect</button>
+              </form>
+            ) : soundcloudConfigured() ? (
+              <form action="/api/connect/soundcloud" method="get">
+                <button className="rounded-full bg-[#ff5500] px-4 py-2 text-sm font-semibold text-white">
+                  {soundcloud ? "Reconnect" : "Connect"}
+                </button>
+              </form>
+            ) : (
+              <span className="text-xs text-muted">Coming soon</span>
+            )}
+          </div>
+        </section>
       )}
 
       {artist && (

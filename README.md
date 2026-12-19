@@ -21,7 +21,7 @@ Open http://localhost:3000/demo to see the demo artist page.
 
 ## Database
 
-The schema lives in `supabase/migrations/`. Run the files in order (`0001_init.sql`, `0002_artist_claims.sql`, `0003_artist_links.sql`). Apply them with the Supabase CLI (`supabase db push`) or paste it into the SQL editor of the Supabase project.
+The schema lives in `supabase/migrations/`. Run the files in order (`0001_init.sql`, `0002_artist_claims.sql`, `0003_artist_links.sql`, `0004_platform_tokens.sql`). Apply them with the Supabase CLI (`supabase db push`) or paste it into the SQL editor of the Supabase project.
 
 ## Layout
 
@@ -34,4 +34,7 @@ The schema lives in `supabase/migrations/`. Run the files in order (`0001_init.s
 | `src/app/login`, `src/app/auth/confirm` | Email magic-link sign-in for artists |
 | `src/app/dashboard` | Claim a page address and edit name, bio, theme, accent, lead section |
 | `src/proxy.ts` | Refreshes the Supabase session and guards `/dashboard` |
+| `src/lib/connectors/soundcloud.ts` | SoundCloud OAuth (PKCE), token refresh and track sync |
+| `src/app/api/connect/soundcloud` | Connect flow and callback |
+| `src/app/api/cron/sync` | Daily sync of connected platforms (Vercel Cron, needs `CRON_SECRET`) |
 | `supabase/migrations/` | Database schema and row-level security |
