@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { artistTag } from "@/lib/artists";
 import { normaliseLink, PLATFORM_ORDER } from "@/lib/platforms";
 import { isValidArtistSlug } from "@/lib/slugs";
-import { clearMixcloud, syncMixcloud } from "@/lib/connectors/mixcloud";
+import { clearLinkContent, isLinkSyncPlatform, LINK_SYNCERS } from "@/lib/connectors/link-sync";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { getServerSupabase } from "@/lib/supabase/server";
 
@@ -81,15 +81,18 @@ export async function updateLinks(formData: FormData) {
     await supabase.from("artist_links").delete().eq("artist_id", artist.id).in("platform", remove);
   }
 
-  // Mixcloud needs no sign-in: pull mixes straight from the profile link.
-  const mixcloud = keep.find((l) => l.platform === "mixcloud");
+  // Mixcloud and YouTube need no sign-in: pull public content straight from the profile link.
   const admin = getAdminSupabase();
-  try {
-    if (mixcloud) await syncMixcloud(admin, artist.id, mixcloud.url);
-    else if (remove.includes("mixcloud")) await clearMixcloud(admin, artist.id);
-  } catch (err) {
-    console.error("Mixcloud sync failed", err);
-  }
+  await Promise.all([
+    ...keep
+      .filter((l) => isLinkSyncPlatform(l.platform))
+      .map((l) =>
+        LINK_SYNCERS[l.platform as keyof typeof LINK_SYNCERS](admin, artist.id, l.url).catch((err) =>
+          console.error(`${l.platform} sync failed`, err),
+        ),
+      ),
+    ...remove.filter(isLinkSyncPlatform).map((p) => clearLinkContent(admin, artist.id, p)),
+  ]);
   updateTag(artistTag(artist.slug));
   redirect("/dashboard?saved=links#links");
 }

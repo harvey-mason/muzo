@@ -1,7 +1,7 @@
 import { revalidateTag } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { artistTag } from "@/lib/artists";
-import { syncMixcloud } from "@/lib/connectors/mixcloud";
+import { LINK_SYNCERS } from "@/lib/connectors/link-sync";
 import { soundcloudConfigured, syncSoundCloud } from "@/lib/connectors/soundcloud";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 
@@ -15,20 +15,20 @@ export async function GET(request: NextRequest) {
   let synced = 0;
   const failed: string[] = [];
 
-  // Mixcloud: public profiles, synced from the artist's link.
-  const { data: mixLinks } = await admin
+  // Mixcloud and YouTube: public profiles, synced from the artist's link.
+  const { data: syncLinks } = await admin
     .from("artist_links")
-    .select("artist_id, url, artists!inner(slug, published)")
-    .eq("platform", "mixcloud")
+    .select("artist_id, platform, url, artists!inner(slug, published)")
+    .in("platform", Object.keys(LINK_SYNCERS))
     .eq("artists.published", true);
-  for (const l of mixLinks ?? []) {
+  for (const l of syncLinks ?? []) {
     try {
-      await syncMixcloud(admin, l.artist_id, l.url);
+      await LINK_SYNCERS[l.platform as keyof typeof LINK_SYNCERS](admin, l.artist_id, l.url);
       const slug = (l.artists as unknown as { slug: string } | null)?.slug;
       if (slug) revalidateTag(artistTag(slug), "max");
       synced++;
     } catch (err) {
-      console.error("mixcloud sync failed", l.artist_id, err);
+      console.error(`${l.platform} sync failed`, l.artist_id, err);
       failed.push(l.artist_id);
     }
   }

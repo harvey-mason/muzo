@@ -9,7 +9,7 @@ export const PLATFORMS: Record<Platform, PlatformInfo> = {
   apple_music: { label: "Apple Music", hosts: ["music.apple.com"], placeholder: "https://music.apple.com/gb/artist/…" },
   beatport: { label: "Beatport", hosts: ["beatport.com"], placeholder: "https://www.beatport.com/artist/…" },
   mixcloud: { label: "Mixcloud", hosts: ["mixcloud.com"], placeholder: "https://www.mixcloud.com/yourname" },
-  youtube: { label: "YouTube", hosts: ["youtube.com", "youtu.be"], placeholder: "https://www.youtube.com/@yourname" },
+  youtube: { label: "YouTube", hosts: ["youtube.com", "youtu.be"], placeholder: "https://www.youtube.com/@yourchannel" },
   instagram: { label: "Instagram", hosts: ["instagram.com"], placeholder: "https://www.instagram.com/yourname" },
   tiktok: { label: "TikTok", hosts: ["tiktok.com"], placeholder: "https://www.tiktok.com/@yourname" },
   facebook: { label: "Facebook", hosts: ["facebook.com", "fb.com"], placeholder: "https://www.facebook.com/yourname" },

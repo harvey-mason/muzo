@@ -69,7 +69,3 @@ export async function syncMixcloud(admin: SupabaseClient, artistId: string, prof
   }
   return rows.length;
 }
-
-export async function clearMixcloud(admin: SupabaseClient, artistId: string) {
-  await admin.from("content_items").delete().eq("artist_id", artistId).eq("platform", "mixcloud");
-}

@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "*.sndcdn.com" },
       { protocol: "https", hostname: "thumbnailer.mixcloud.com" },
+      { protocol: "https", hostname: "i.ytimg.com" },
     ],
   },
   turbopack: {

@@ -122,7 +122,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
             <h2 className="text-xl font-bold">Connected accounts</h2>
             <p className="text-sm text-muted">
               Connect an account and your latest releases appear on your page automatically.
-              Mixcloud works from your profile link below, with no sign-in needed.
+              Mixcloud and YouTube work from your profile links below, with no sign-in needed.
             </p>
           </div>
           {connected === "soundcloud" && (
