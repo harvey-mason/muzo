@@ -7,6 +7,8 @@ import { getArtistPage } from "@/lib/artists";
 import { readableTextOn } from "@/lib/color";
 import { PLATFORM_LABELS } from "@/lib/platforms";
 import { isValidArtistSlug } from "@/lib/slugs";
+import { contentEmbed, profileEmbed } from "@/lib/embeds";
+import { PlayableRow, ProfilePlayer } from "@/components/player";
 import type { ContentItem, Gig } from "@/lib/types";
 
 export async function generateStaticParams() {
@@ -33,19 +35,11 @@ export default async function ArtistPage(props: PageProps<"/[artist]">) {
   const nextGig = gigs.find((g) => g.status !== "cancelled");
   const music = content.filter((c) => ["track", "mix", "release"].includes(c.kind));
   const videos = content.filter((c) => c.kind === "video");
-  // Free SoundCloud fallback: their own player, from the profile link, when the account isn't connected.
-  const soundcloudLink = links.find((l) => l.platform === "soundcloud");
-  const soundcloudEmbed =
-    soundcloudLink && !music.some((c) => c.platform === "soundcloud")
-      ? `https://w.soundcloud.com/player/?${new URLSearchParams({
-          url: soundcloudLink.url,
-          color: artist.accentColor,
-          auto_play: "false",
-          show_comments: "false",
-          show_reposts: "false",
-          visual: "false",
-        })}`
-      : null;
+  // Whole-profile players from pasted links, for platforms whose tracks we don't sync.
+  const profilePlayers = links
+    .filter((l) => l.platform === "spotify" || (l.platform === "soundcloud" && !music.some((c) => c.platform === "soundcloud")))
+    .map((l) => ({ link: l, embed: profileEmbed(l, artist.accentColor) }))
+    .filter((p) => p.embed !== null);
   const posts = content.filter((c) => c.kind === "post");
 
   const sections = [
@@ -54,22 +48,16 @@ export default async function ArtistPage(props: PageProps<"/[artist]">) {
       label: "Music",
       node: (
         <div className="flex flex-col gap-3">
-          {soundcloudEmbed && (
-            <iframe
-              title={`${artist.displayName} on SoundCloud`}
-              src={soundcloudEmbed}
-              loading="lazy"
-              allow="autoplay"
-              className="h-[380px] w-full rounded-xl border-0"
-            />
-          )}
-          <ContentList items={music} empty={soundcloudEmbed ? "" : "No music yet."} />
+          {profilePlayers.map(({ link, embed }) => (
+            <ProfilePlayer key={link.platform} embed={embed!} label={`Play ${artist.displayName} on ${PLATFORM_LABELS[link.platform]}`} />
+          ))}
+          <ContentList items={music} accent={artist.accentColor} empty={profilePlayers.length ? "" : "No music yet."} />
         </div>
       ),
     },
     { id: "gigs", label: "Gigs", node: <GigList gigs={gigs} /> },
-    { id: "videos", label: "Videos", node: <ContentList items={videos} empty="No videos yet." /> },
-    { id: "posts", label: "Posts", node: <ContentList items={posts} empty="No posts yet." /> },
+    { id: "videos", label: "Videos", node: <ContentList items={videos} accent={artist.accentColor} empty="No videos yet." /> },
+    { id: "posts", label: "Posts", node: <ContentList items={posts} accent={artist.accentColor} empty="No posts yet." /> },
   ];
   if (artist.leadSection === "gigs") sections.unshift(sections.splice(1, 1)[0]);
 
@@ -168,35 +156,53 @@ export default async function ArtistPage(props: PageProps<"/[artist]">) {
   );
 }
 
-function ContentList({ items, empty }: { items: ContentItem[]; empty: string }) {
+function ContentList({ items, empty, accent }: { items: ContentItem[]; empty: string; accent: string }) {
   if (items.length === 0) return empty ? <p className="text-sm text-muted">{empty}</p> : null;
   return (
     <ul className="flex flex-col gap-2">
-      {items.map((item) => (
-        <li key={item.id}>
-          <a
-            href={item.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-3 rounded-xl bg-card p-3 hover:ring-1 hover:ring-accent"
-          >
-            {item.thumbnailUrl ? (
-              <Image src={item.thumbnailUrl} alt="" width={48} height={48} className="size-12 shrink-0 rounded-lg object-cover" />
+      {items.map((item) => {
+        const embed = contentEmbed(item, accent);
+        const summary = <ContentSummary item={item} />;
+        return (
+          <li key={item.id}>
+            {embed ? (
+              <PlayableRow embed={embed} href={item.url}>
+                {summary}
+              </PlayableRow>
             ) : (
-              <div className="size-12 shrink-0 rounded-lg bg-accent/20" />
+              <a
+                href={item.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 rounded-xl bg-card p-3 hover:ring-1 hover:ring-accent"
+              >
+                {summary}
+              </a>
             )}
-            <div className="min-w-0">
-              <p className="truncate font-medium">{item.title ?? "Untitled"}</p>
-              <p className="text-xs text-muted">
-                {PLATFORM_LABELS[item.platform]}
-                {item.publishedAt && ` · ${formatDate(item.publishedAt)}`}
-                {typeof item.plays === "number" && ` · ${formatCount(item.plays)} plays`}
-              </p>
-            </div>
-          </a>
-        </li>
-      ))}
+          </li>
+        );
+      })}
     </ul>
+  );
+}
+
+function ContentSummary({ item }: { item: ContentItem }) {
+  return (
+    <>
+      {item.thumbnailUrl ? (
+        <Image src={item.thumbnailUrl} alt="" width={48} height={48} className="size-12 shrink-0 rounded-lg object-cover" />
+      ) : (
+        <span className="size-12 shrink-0 rounded-lg bg-accent/20" />
+      )}
+      <span className="min-w-0">
+        <span className="block truncate font-medium">{item.title ?? "Untitled"}</span>
+        <span className="block text-xs text-muted">
+          {PLATFORM_LABELS[item.platform]}
+          {item.publishedAt && ` · ${formatDate(item.publishedAt)}`}
+          {typeof item.plays === "number" && ` · ${formatCount(item.plays)} plays`}
+        </span>
+      </span>
+    </>
   );
 }
 

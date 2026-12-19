@@ -61,6 +61,11 @@ export default function PrivacyPage() {
         We use only essential cookies: one keeps artists signed in, and a short-lived one protects the account
         connection process. We don&rsquo;t use advertising or tracking cookies. If that changes, we&rsquo;ll ask first.
       </p>
+      <p>
+        Artist pages can play music and videos from YouTube, SoundCloud, Mixcloud and Spotify. Their players only
+        load when you press play. Once loaded, that platform may set its own cookies under its own privacy policy.
+        YouTube videos use its privacy-enhanced mode.
+      </p>
 
       <h2>Who we share it with</h2>
       <p>We use these providers to run MUZO. They process data only on our instructions:</p>
