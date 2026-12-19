@@ -20,10 +20,17 @@ async function LoginState({ searchParams }: { searchParams: PageProps<"/login">[
   if (sent) {
     return <p className="rounded-xl bg-card p-4">Check your inbox. We&apos;ve sent you a sign-in link.</p>;
   }
-  return <LoginForm error={Boolean(error)} />;
+  return <LoginForm error={typeof error === "string" ? ERRORS[error] ?? ERRORS.send : undefined} />;
 }
 
-function LoginForm({ error = false }: { error?: boolean }) {
+const ERRORS: Record<string, string> = {
+  send: "We couldn't send the email. Check the address and try again.",
+  rate: "Too many sign-in emails were sent in the last hour. Please wait a little and try again.",
+  link: "That sign-in link has expired or was opened in a different browser. Request a new one here and open it in this browser.",
+  config: "Sign-in isn't available right now. Please try again shortly.",
+};
+
+function LoginForm({ error }: { error?: string }) {
   return (
     <form action={sendMagicLink} className="flex flex-col gap-3">
       <label htmlFor="email" className="text-sm font-medium">Email address</label>
@@ -38,7 +45,7 @@ function LoginForm({ error = false }: { error?: boolean }) {
       <button type="submit" className="rounded-full bg-foreground px-4 py-3 font-semibold text-background">
         Email me a sign-in link
       </button>
-      {error && <p className="text-sm text-red-500">That didn&apos;t work. Check the address and try again.</p>}
+      {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
     </form>
   );
 }

@@ -6,7 +6,7 @@ import { getServerSupabase } from "@/lib/supabase/server";
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const supabase = await getServerSupabase();
-  const fail = NextResponse.redirect(new URL("/login?error=1", request.url));
+  const fail = NextResponse.redirect(new URL("/login?error=link", request.url));
   if (!supabase) return fail;
 
   const code = params.get("code");
@@ -19,5 +19,6 @@ export async function GET(request: NextRequest) {
       ? await supabase.auth.verifyOtp({ token_hash: tokenHash, type })
       : { error: new Error("missing token") };
 
+  if (error) console.error("magic link confirm failed", error.message);
   return error ? fail : NextResponse.redirect(new URL("/dashboard", request.url));
 }
