@@ -5,7 +5,7 @@ One page for music artists: `muzo.so/<artist>`. Artists connect their platforms 
 ## Stack
 
 - **Next.js** (App Router, Cache Components) + TypeScript + Tailwind, hosted on **Vercel**
-- **Supabase** (London region): Postgres, artist auth, storage, Vault for encrypted platform tokens
+- **Supabase** (West EU, Ireland): Postgres, artist auth, storage, Vault for encrypted platform tokens
 - Background sync jobs (Trigger.dev or Inngest, to be chosen) write platform content to the database; artist pages only read from the database and the cache
 - **Resend** for email (later), **Stripe** for Premium and payouts (later phase)
 
