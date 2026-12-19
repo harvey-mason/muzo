@@ -1,0 +1,136 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { getServerSupabase } from "@/lib/supabase/server";
+import { claimPage, signOut, updatePage } from "./actions";
+
+export const metadata: Metadata = { title: "Dashboard | MUZO" };
+
+const ERRORS: Record<string, string> = {
+  taken: "That name is already taken. Try another.",
+  invalid: "Check the details and try again. Names use lowercase letters, numbers and dashes.",
+};
+
+export default function DashboardPage(props: PageProps<"/dashboard">) {
+  return (
+    <main className="mx-auto w-full max-w-xl flex-1 px-6 py-12">
+      <Suspense fallback={<p className="text-muted">Loading…</p>}>
+        <Dashboard searchParams={props.searchParams} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard">["searchParams"] }) {
+  const supabase = await getServerSupabase();
+  if (!supabase) redirect("/login");
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) redirect("/login");
+
+  const { error, saved } = await searchParams;
+  const errorText = typeof error === "string" ? ERRORS[error] : undefined;
+  const { data: artist } = await supabase
+    .from("artists")
+    .select("slug, display_name, bio, theme_mode, accent_color, lead_section, published, verified")
+    .eq("owner_id", auth.user.id)
+    .maybeSingle();
+
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="flex items-center justify-between">
+        <h1 className="text-3xl font-black tracking-tight">Your MUZO page</h1>
+        <form action={signOut}>
+          <button className="text-sm text-muted hover:text-foreground">Sign out</button>
+        </form>
+      </div>
+
+      {errorText && <p className="rounded-xl bg-red-500/10 p-3 text-sm text-red-500">{errorText}</p>}
+      {saved && <p className="rounded-xl bg-green-500/10 p-3 text-sm text-green-600">Saved.</p>}
+
+      {!artist ? (
+        <form action={claimPage} className="flex flex-col gap-4">
+          <p className="text-muted">Claim your page address. You can&apos;t change it later.</p>
+          <Field label="Artist name" name="display_name" required />
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Page address
+            <div className="flex items-center rounded-full border border-muted/30 px-4">
+              <span className="text-muted">muzo.so/</span>
+              <input
+                name="slug"
+                required
+                pattern="[a-z0-9](?:[a-z0-9\-]{0,38}[a-z0-9])?"
+                className="min-w-0 flex-1 bg-transparent py-3 outline-none"
+              />
+            </div>
+          </label>
+          <Submit>Claim my page</Submit>
+        </form>
+      ) : (
+        <form action={updatePage} className="flex flex-col gap-4">
+          <p className="text-sm">
+            Your page:{" "}
+            <Link href={`/${artist.slug}`} className="font-semibold underline">
+              muzo.so/{artist.slug}
+            </Link>
+            {!artist.published && <span className="text-muted"> (not public yet)</span>}
+          </p>
+          <Field label="Artist name" name="display_name" defaultValue={artist.display_name} required />
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Bio
+            <textarea
+              name="bio"
+              defaultValue={artist.bio ?? ""}
+              rows={3}
+              maxLength={280}
+              className="rounded-2xl border border-muted/30 bg-background px-4 py-3"
+            />
+          </label>
+          <div className="grid grid-cols-3 gap-3">
+            <Select label="Theme" name="theme_mode" value={artist.theme_mode} options={[["dark", "Dark"], ["light", "Light"]]} />
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              Accent
+              <input type="color" name="accent_color" defaultValue={artist.accent_color} className="h-11 w-full rounded-full" />
+            </label>
+            <Select label="Show first" name="lead_section" value={artist.lead_section} options={[["music", "Music"], ["gigs", "Gigs"]]} />
+          </div>
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input type="checkbox" name="published" defaultChecked={artist.published} />
+            Make my page public
+          </label>
+          <Submit>Save</Submit>
+        </form>
+      )}
+    </div>
+  );
+}
+
+function Field({ label, ...props }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <label className="flex flex-col gap-1 text-sm font-medium">
+      {label}
+      <input {...props} className="rounded-full border border-muted/30 bg-background px-4 py-3" />
+    </label>
+  );
+}
+
+function Select({ label, name, value, options }: { label: string; name: string; value: string; options: [string, string][] }) {
+  return (
+    <label className="flex flex-col gap-1 text-sm font-medium">
+      {label}
+      <select name={name} defaultValue={value} className="h-11 rounded-full border border-muted/30 bg-background px-3">
+        {options.map(([v, l]) => (
+          <option key={v} value={v}>{l}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function Submit({ children }: { children: React.ReactNode }) {
+  return (
+    <button type="submit" className="rounded-full bg-foreground px-4 py-3 font-semibold text-background">
+      {children}
+    </button>
+  );
+}

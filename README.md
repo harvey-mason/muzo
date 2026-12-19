@@ -21,7 +21,7 @@ Open http://localhost:3000/demo to see the demo artist page.
 
 ## Database
 
-The schema lives in `supabase/migrations/`. Apply it with the Supabase CLI (`supabase db push`) or paste it into the SQL editor of the Supabase project.
+The schema lives in `supabase/migrations/`. Run the files in order (`0001_init.sql`, then `0002_artist_claims.sql`). Apply them with the Supabase CLI (`supabase db push`) or paste it into the SQL editor of the Supabase project.
 
 ## Layout
 
@@ -31,4 +31,7 @@ The schema lives in `supabase/migrations/`. Apply it with the Supabase CLI (`sup
 | `src/app/go/gig/[id]/route.ts` | Ticket redirect: logs the click, forwards to the affiliate link |
 | `src/lib/artists.ts` | Cached artist page loader, tagged `artist:<slug>` for revalidation |
 | `src/lib/slugs.ts` | Slug rules and reserved names |
+| `src/app/login`, `src/app/auth/confirm` | Email magic-link sign-in for artists |
+| `src/app/dashboard` | Claim a page address and edit name, bio, theme, accent, lead section |
+| `src/proxy.ts` | Refreshes the Supabase session and guards `/dashboard` |
 | `supabase/migrations/` | Database schema and row-level security |
