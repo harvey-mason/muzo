@@ -14,6 +14,13 @@ export default function Home() {
       >
         See a demo page
       </Link>
+      <p className="text-sm text-muted">
+        <Link href="/login" className="underline">Artist sign in</Link>
+        {" · "}
+        <Link href="/privacy" className="underline">Privacy</Link>
+        {" · "}
+        <Link href="/terms" className="underline">Terms</Link>
+      </p>
     </main>
   );
 }

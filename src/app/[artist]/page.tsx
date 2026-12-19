@@ -158,6 +158,11 @@ export default async function ArtistPage(props: PageProps<"/[artist]">) {
 
       <footer className="border-t border-muted/20 py-6 text-center text-sm text-muted">
         <Link href="/" className="font-semibold hover:text-foreground">Get your free MUZO page</Link>
+        <p className="mt-2 text-xs">
+          <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
+          {" · "}
+          <Link href="/terms" className="hover:text-foreground">Terms</Link>
+        </p>
       </footer>
     </div>
   );
